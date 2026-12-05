@@ -123,7 +123,7 @@ h2{font-family:'Inter Tight';font-weight:800;font-size:26px;letter-spacing:-.03e
 <div id="out" aria-live="polite"></div>
 
 <h2>The whale board</h2>
-<div class="h2s" id="bsub">The biggest Bitcoin wallets, checked with this exact code.</div>
+<div class="h2s" id="bsub">The biggest Bitcoin addresses, checked with this exact code.</div>
 <div class="sum" id="bsum"></div>
 <div class="board" id="board"></div>
 <button class="more" id="bmore" hidden>Show all</button>
@@ -131,7 +131,7 @@ h2{font-family:'Inter Tight';font-weight:800;font-size:26px;letter-spacing:-.03e
 
 <h2>Ledger, Trezor, Coinbase?</h2>
 <div class="three">
- <div class="t" style="border-color:var(--ink)"><h3>HARDWARE WALLETS AND MOST APPS</h3><p>Ledger, Trezor and most wallet apps send your change to a brand-new address after every payment. So your coins usually sit on addresses that never sent anything: safe for now. The risk comes from reusing one address. Check the addresses your wallet lists under the account.</p></div>
+ <div class="t" style="border-color:var(--ink)"><h3>HARDWARE WALLETS AND MOST APPS</h3><p>Ledger, Trezor and most wallet apps send your change to a brand-new address after every payment. So your coins usually sit on addresses that never sent anything: safe for now. The risk comes from reusing one address. One exception: Taproot accounts (addresses starting bc1p) show the key in the address itself, so they read EXPOSED even if they never sent. Check the addresses your wallet lists under the account.</p></div>
  <div class="t" style="border-color:var(--ink)"><h3>EXCHANGES</h3><p>On Coinbase, Binance and other exchanges you don't hold an address or a key: the exchange does. Their cold storage is on the whale board above, and moving it to fresh addresses is their job.</p></div>
  <div class="t" style="border-color:var(--ink)"><h3>OLD WALLETS, PAPER WALLETS, REUSED ADDRESSES</h3><p>The highest risk: one address you received to again and again, and spent from. Check those first. No rush: no quantum computer can do this today.</p></div>
 </div>
@@ -287,7 +287,7 @@ async function drawCard(r, showBal) {
   g.textAlign = 'right'; g.fillText('EXPOSED ON-CHAIN: 35.6%', Wd - L, 39); g.textAlign = 'left';
   // label
   g.fillStyle = '#6f6b62'; g.font = '400 30px "Geist Mono"'; g.textAlign = 'center';
-  g.fillText(r.type === 'P2PK' ? 'PUBLIC KEY ' + short(r.input) : 'WALLET ' + short(r.input), Wd / 2, 190); g.textAlign = 'left';
+  g.fillText(r.type === 'P2PK' ? 'PUBLIC KEY ' + short(r.input) : 'ADDRESS ' + short(r.input), Wd / 2, 190); g.textAlign = 'left';
   // stamp, centered: final font first, then measure, then the box
   g.save(); g.translate(Wd / 2, 380); g.rotate(-4 * Math.PI / 180);
   fit(r.verdict, 900, 150, '"Inter Tight"', CW - 120, 8);
@@ -306,14 +306,14 @@ async function drawCard(r, showBal) {
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0E0E0F';
   fit(main, 800, 150, '"Inter Tight"', CW, -5); g.fillText(main, Wd / 2, 700); g.letterSpacing = '0px';
   g.fillStyle = '#5e5b54'; fit(sub, 400, 38, 'Inter', CW); g.fillText(sub, Wd / 2, 772);
-  // meter: where this wallet sits
+  // meter: where this address sits
   const mY = 860, mH = 64, aW = Math.round(CW * .356);
   g.fillStyle = '#E5372A'; roundRect(g, L, mY, aW, mH, 12); g.fill(); g.fillRect(L + aW - 12, mY, 12, mH);
   g.fillStyle = '#E8F5EE'; roundRect(g, L + aW, mY, CW - aW, mH, 12); g.fill(); g.fillRect(L + aW, mY, 12, mH);
   g.font = '600 26px "Geist Mono"'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('EXPOSED 35.6%', L + 18, mY + mH / 2);
   g.textAlign = 'right'; g.fillStyle = '#15703F'; g.fillText('HIDDEN 64.4%', L + CW - 18, mY + mH / 2);
   const here = r.verdict === 'SAFE FOR NOW' ? L + aW + (CW - aW) / 2 : (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') ? L + aW / 2 : null;
-  if (here) { g.fillStyle = col; g.textAlign = 'center'; g.font = '600 26px "Geist Mono"'; g.fillText('▲ this wallet', here, mY + mH + 34) }
+  if (here) { g.fillStyle = col; g.textAlign = 'center'; g.font = '600 26px "Geist Mono"'; g.fillText('▲ this address', here, mY + mH + 34) }
   // details
   const det = [];
   if (r.firstSeen) { det.push(['first seen', day(r.firstSeen)]); det.push(['key public for', days(r.firstSeen).toLocaleString('en-US') + ' days']) }

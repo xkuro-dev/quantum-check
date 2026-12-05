@@ -32,8 +32,8 @@ let W, D, $;
 const rect = s => { const e = typeof s === 'string' ? $(s) : s; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, t: r.top, w: r.width, h: r.height } };
 
 function setCap(t) {
-  const C = [[0, 1.03, 'The #1 Bitcoin wallet.<br><b>Key already public.</b>'], [1.43, 3.17, 'Paste <b>any</b> address.'], [3.25, 5.93, 'It reads what the chain<br>already knows.'],
-             [6.40, 8.50, 'Every spend put the key<br><b>on-chain. Forever.</b>'], [9.10, 11.62, 'Even the <b>biggest whales.</b>'], [11.67, 12.45, 'Free. <b>Check yours.</b>']];
+  const C = [[0, 1.03, 'The #1 Bitcoin address.<br><b>Keys already public.</b>'], [1.43, 3.17, 'Paste <b>any</b> address.'], [3.25, 5.93, 'It reads what the chain<br>already knows.'],
+             [6.40, 8.50, 'Every spend put the keys<br><b>on-chain. Forever.</b>'], [9.10, 11.62, 'Even the <b>biggest whales.</b>'], [11.67, 12.45, 'Free. <b>Check yours.</b>']];
   const c = C.find(([a, b]) => t >= a && t < b), el = document.getElementById('cap'), box = el.parentNode;
   if (!c) { box.style.opacity = 0; return } box.style.opacity = 1;
   el.innerHTML = c[2]; const k = c[0] === 0 ? 1 : OUT(seg(t, c[0], c[0] + .22)); el.style.transform = `translateY(${(1 - k) * 60}%)`; box.style.opacity = k; box.style.transform = `scale(${.94 + k * .06})`;
