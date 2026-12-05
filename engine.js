@@ -150,6 +150,16 @@ const KNOWN_P2PK = {
   '04678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5f': 1231006505, // block 0 (genesis)
   '0496b538e853519c726a2c91e61ec11600ae1390813a627c66fb8be7947be63c52da7589379515d4e0a604f8141781e62294721166bf621e73a82cbf2342c858ee': 1231469665, // block 1
 };
+// Optional lookup of the 2009-2011 P2PK key list: fn(hash160 hex) -> compressed pubkey hex or null.
+// The page and the Node tools each plug in their own loader (fetch / fs) for data/p2pk/<3 hex>.bin.
+let p2pkLookup = null;
+export const setP2PKLookup = fn => { p2pkLookup = fn };
+async function lookupP2PK(h160) {
+  if (!p2pkLookup) return null;
+  let c; try { c = await p2pkLookup(hex(h160)) } catch { return null } if (!c) return null;
+  for (const e of bothEncodings(c) || []) if (hex(await hash160(unhex(e))) === hex(h160)) return e;   // confirm the full hash, not just the prefix
+  return null;
+}
 let knownH = null;
 async function knownKeyFor(h160) { if (!knownH) { knownH = {}; for (const k of Object.keys(KNOWN_P2PK)) knownH[hex(await hash160(unhex(k)))] = k } return knownH[hex(h160)] || null }
 
@@ -202,12 +212,20 @@ export async function check(input, { onStep = () => {}, maxPages = 6 } = {}) {
     const sib = await siblingsOfKeyHash(a.h160); const others = Object.entries(sib).filter(([, x]) => x !== a.address);
     const st = await Promise.all(others.map(([, x]) => addrStats(x)));
     r.siblings = others.map(([k, x], i) => ({ type: k, address: x, ...st[i] }));
-    const known = await knownKeyFor(a.h160);
-    if (known) {                                   // a famous early key: public since its coins were paid to it
-      step('Reading coins sent straight to this key in 2009');
-      const k = await scanKey(known); r.p2pk = k.p2pk; r.firstSeen = KNOWN_P2PK[known];
-      r.siblings = k.addrs.filter(s => s.address !== a.address);
-      r.exposedSats = me.balance + sum(r.siblings) + k.p2pk.balance; r.reason = 'p2pk-known'; r.verdict = 'SATOSHI-ERA'; return r;
+    if (me.spent === 0 && !r.siblings.some(s => s.spent > 0)) {
+      // Never spent, but the key may still be public: early coins were often paid straight to the raw key (P2PK).
+      let known = await knownKeyFor(a.h160);
+      if (!known && p2pkLookup) { step('Checking the 2009-2011 raw public key list'); known = await lookupP2PK(a.h160) }
+      if (known) {
+        step('Reading coins sent straight to this public key');
+        const k = await scanKey(known);
+        if (k.p2pk.funded > 0) {                     // confirmed on-chain: the key has been public since those coins arrived
+          r.p2pk = k.p2pk; r.firstSeen = KNOWN_P2PK[known] || k.firstSeen;
+          r.siblings = k.addrs.filter(s => s.address !== a.address);
+          r.exposedSats = me.balance + sum(r.siblings) + k.p2pk.balance; r.reason = 'p2pk-known';
+          r.verdict = k.p2pk.balance > 0 ? 'SATOSHI-ERA' : r.exposedSats > 0 ? 'EXPOSED' : 'KEY PUBLIC, EMPTY'; return r;
+        }
+      }
     }
   } else r.siblings = [];
 

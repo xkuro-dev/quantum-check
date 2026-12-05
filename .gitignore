@@ -2,3 +2,8 @@ mock/
 preview.png
 data/whales.partial.json
 node_modules/
+HANDOFF.md
+tools/blend-video.sh
+tools/mix-video.mjs
+tools/render-video.sh
+tools/render-video2.sh

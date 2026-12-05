@@ -150,6 +150,9 @@ h2{font-family:'Inter Tight';font-weight:800;font-size:26px;letter-spacing:-.03e
 import * as E from './engine.js';
 const $ = s => document.querySelector(s), out = $('#out');
 if (new URLSearchParams(location.search).get('api') === 'bs') E.useApi(1);
+// 2009-2011 raw public key list, one small shard per lookup (data/p2pk/<3 hex>.bin: 7-byte hash prefix + 33-byte key)
+E.setP2PKLookup(async h => { const r = await fetch('data/p2pk/' + h.slice(0, 3) + '.bin'); if (!r.ok) return null; const b = new Uint8Array(await r.arrayBuffer()), pre = h.slice(0, 14), hx = u => Array.from(u, x => x.toString(16).padStart(2, '0')).join('');
+  for (let i = 0; i + 40 <= b.length; i += 40) if (hx(b.subarray(i, i + 7)) === pre) return hx(b.subarray(i + 7, i + 40)); return null });
 const SITE = 'xkuro-dev.github.io/quantum-check';
 let PRICE = 0, last = null, runId = 0;
 const btc = s => (s / 1e8).toLocaleString('en-US', { maximumFractionDigits: s >= 1e10 ? 0 : s >= 1e8 ? 2 : 8 });
@@ -161,7 +164,7 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 
 const setPrice = v => { PRICE = Math.round(v); $('#px').textContent = '$' + PRICE.toLocaleString('en-US'); $('#pxw').hidden = false; if (last) render(last) };
 const fT = (u, ms = 5000) => fetch(u, { signal: AbortSignal.timeout(ms) }).then(r => r.json());
-fT(E.API + '/v1/prices').then(p => setPrice(p.USD))
+if (!new URLSearchParams(location.search).has('video')) fT(E.API + '/v1/prices').then(p => setPrice(p.USD))
   .catch(() => fT('https://api.coinbase.com/v2/prices/BTC-USD/spot').then(p => setPrice(+p.data.amount)).catch(() => {}));
 
 const STYLE = { 'EXPOSED': 's-red', 'SATOSHI-ERA': 's-gold', 'SAFE FOR NOW': 's-green', 'UNUSED': 's-grey', 'KEY PUBLIC, EMPTY': 's-grey' };
@@ -203,7 +206,7 @@ function explain(r) {
     case 'spent-here': return `Coins were already spent from this address, so its ${(r.reveal && r.reveal.kind === 'multisig') || ((r.type === 'P2SH' || r.type === 'P2WSH') && !(r.reveal && r.reveal.kind === 'single')) ? 'script and keys are' : 'public key is'} on the blockchain forever.${when} Everything still here sits behind a key anyone can read.`;
     case 'spent-sibling': return `You never spent from this address, but the same key was spent from its <b>${sib}</b> address. Same key, so it is public too.${when}`;
     case 'pubkey-input': return r.p2pk.balance > 0 ? 'These coins were paid straight to this raw public key (P2PK), the 2009-2010 way. The key has been public since the day they arrived.' : 'This public key is now known to you and anyone else. Any coins on its addresses are exposed.';
-    case 'p2pk-known': return `Nobody ever spent from this address, but its key is public anyway: in ${new Date(r.firstSeen * 1000).getUTCFullYear()} the block reward was paid straight to the raw public key (P2PK), the way most early coins were. So everything on this key's addresses sits behind a key anyone can read.`;
+    case 'p2pk-known': return `Nobody ever spent from this address, but its key is public anyway: in ${r.firstSeen ? new Date(r.firstSeen * 1000).getUTCFullYear() : 'the early days'} coins were paid straight to its raw public key (P2PK), the way most early coins were. So everything on this key's addresses sits behind a key anyone can read.`;
     case 'pubkey-offchain': return 'You pasted the public key, but it has never appeared on-chain: no raw P2PK coins, and no spend from any of its addresses. Keep it that way and don\'t share it.';
     case 'never-spent': return 'Coins sit here but were never spent, and no other address of this key was spent from either. The chain only shows a hash of your key.<small>Caveats: it is exposed for a few minutes when you spend; we can\'t see keys you revealed off-chain (signed messages, shared xpubs); addresses from 2009-2011 may also hold raw P2PK coins we can only find from the public key (paste it to check).</small>';
     case 'never-spent-script': return 'Coins sit here and this address never spent, so its script and keys were never shown on-chain.<small>Caveats: if this is a multisig, the same cosigner keys may already be public through other addresses (exchanges often reuse them); and every key is exposed for a few minutes during a spend.</small>';
@@ -335,7 +338,7 @@ async function share(r, showBal) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quantum-check.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(win ? 'Card saved. Attach it to your post on X.' : 'Card saved. Open X and attach it to your post.');
 }
-window.__drawCard = drawCard;
+window.__drawCard = drawCard; window.__render = r => { last = r; render(r) }; window.__price = setPrice;
 
 // ---------- whale board ----------
 fetch('data/whales.json').then(r => r.json()).then(d => {

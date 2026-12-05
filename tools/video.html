@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:540px;height:720px;overflow:hidden;background:#FAF9F6}
+iframe{position:absolute;left:0;top:0;width:540px;height:720px;border:0}
+.cap{position:absolute;left:20px;right:20px;bottom:22px;background:#0E0E0F;color:#FAF9F6;border-radius:16px;padding:14px 18px;font-family:'Inter Tight';font-weight:800;font-size:27px;line-height:1.12;letter-spacing:-.5px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.cap b{color:#FF5A4E}
+.fade{position:absolute;left:0;right:0;top:0;height:64px;background:linear-gradient(#FAF9F6 55%,rgba(250,249,246,0))}
+.brand{position:absolute;left:16px;top:14px;background:#0E0E0F;color:#FAF9F6;border-radius:10px;padding:7px 12px;font-family:'Inter Tight';font-weight:700;font-size:16px;display:flex;align-items:center;gap:7px;box-shadow:0 6px 18px rgba(0,0,0,.2)}.brand i{width:10px;height:10px;background:#E5372A;border-radius:2px}
+</style></head><body>
+<iframe id="f" src="../index.html?api=bs&video=1"></iframe>
+<div class="fade"></div><div class="brand"><i></i>Quantum Check</div><div class="cap" id="cap"></div>
+<script>
+// Deterministic timeline: tools/video.html?t=<seconds> shows exactly that frame (used for frame-by-frame rendering).
+const RES = {"input":"34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo","type":"P2SH","verdict":"EXPOSED","reason":"spent-here","spent":451,"funded":5569,"balance":24859759320425,"exposedSats":24859759320425,"safeSats":0,"siblings":[],"whale":true};
+const PRICE = 44766, ADDR = RES.input;
+const STEPS = ['Reading this address from the blockchain', 'Checking the same key under its other address formats', 'Finding the transaction that revealed the key'];
+const T = +new URLSearchParams(location.search).get('t') || 0;
+const ease = x => 1 - Math.pow(1 - x, 3), clamp = x => Math.max(0, Math.min(1, x));
+function at(t) {
+  const W = f.contentWindow, D = W.document, $ = s => D.querySelector(s), out = $('#out');
+  const cap = h => document.getElementById('cap').innerHTML = h;
+  const topOf = el => el.getBoundingClientRect().top + W.scrollY;
+  if (t < 2.4 || (t >= 6 && t < 8)) {                      // result card (first frame = strongest moment)
+    if (!$('#out .card:not(.scan)')) { $('#a').value = ADDR; W.__render(RES) }
+    const st = $('#out .stamp');
+    if (t >= 6) { const k = clamp((t - 6) / 0.42); const sc = k < .6 ? 1.6 - ease(k / .6) * .64 : .96 + (k - .6) / .4 * .04; st.style.transform = `rotate(-4deg) scale(${sc})`; st.style.opacity = Math.min(1, k * 2.5) }
+    else { st.style.transform = 'rotate(-4deg)'; st.style.opacity = 1 }
+    W.scrollTo(0, topOf($('#out')) - 62);
+    cap(t < 2.4 ? 'The #1 Bitcoin wallet: <b>$11.1B</b>.<br>Its key is already public.' : 'Every spend put the key on-chain. <b>Forever.</b>');
+  } else if (t < 6) {                                      // paste + scan
+    W.scrollTo(0, 0);
+    const n = Math.round(clamp((t - 2.6) / 1.0) * ADDR.length); $('#a').value = ADDR.slice(0, n); $('#go').textContent = n ? 'Check' : 'Paste';
+    if (t >= 3.8) { const k = Math.min(STEPS.length, Math.floor((t - 3.8) / 0.6) + 1);
+      out.innerHTML = '<div class="card scan">' + STEPS.slice(0, k).map((s, i) => `<div><span class="${i < k - 1 ? 'ok' : 'run'}">${i < k - 1 ? '&#10003;' : ''}</span>${s}</div>`).join('') + '</div>' }
+    else out.innerHTML = '';
+    cap(t < 3.8 ? 'Paste <b>any</b> Bitcoin address' : 'Finds out if its key is <b>already public</b>');
+  } else {                                                 // whale board
+    if (!$('#out .card:not(.scan)')) W.__render(RES);
+    const y0 = topOf($('#bsum')) - 150; W.scrollTo(0, y0 + ease(clamp((t - 8) / 1.2)) * 60);
+    cap('<b>27 of the 40</b> biggest wallets:<br>EXPOSED. 1.75M BTC.');
+  }
+}
+f.onload = () => { const D = f.contentWindow.document; const s = D.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important}html,body{scrollbar-width:none}'; D.head.appendChild(s);
+  const go = () => { if (!f.contentWindow.__render || !D.querySelector('#bsum').textContent) return setTimeout(go, 50); f.contentWindow.__price(PRICE); at(T); document.title = 'ready' }; go() };
+</script>
+</body></html>

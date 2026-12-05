@@ -1,0 +1,112 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:540px;height:720px;overflow:hidden;background:#FAF9F6}
+#cam{position:absolute;left:0;top:0;width:540px;height:3200px;transform-origin:0 0}
+iframe{width:540px;height:3200px;border:0;display:block}
+.cap{position:absolute;left:0;right:0;top:26px;display:flex;justify-content:center;pointer-events:none}
+.cap .m{overflow:hidden;border-radius:16px;background:#0E0E0F;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.cap .tx{color:#FAF9F6;font-family:'Inter Tight';font-weight:800;font-size:33px;letter-spacing:-.8px;line-height:1.1;padding:13px 20px;text-align:center;max-width:500px}
+.cap .tx b{color:#FF5A4E}
+.brand{position:absolute;left:16px;bottom:16px;background:#0E0E0F;color:#FAF9F6;border-radius:10px;padding:7px 12px;font-family:'Inter Tight';font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px;opacity:.92}
+.brand i{width:10px;height:10px;background:#E5372A;border-radius:2px}
+#flash{position:absolute;inset:0;background:#E5372A;opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(14,14,15,.16) 100%)}
+</style></head><body>
+<div id="cam"><iframe id="f" src="../index.html?api=bs&video=1"></iframe></div>
+<div id="vig"></div><div id="flash"></div>
+<div class="cap"><div class="m"><div class="tx" id="cap"></div></div></div>
+<div class="brand"><i></i>Quantum Check</div>
+<script>
+// Deterministic motion timeline: tools/video2.html?t=<seconds>. One camera over the real page, no hard cuts.
+// Beat grid: 114.7 BPM (0.5231 s). The slam lands on the music drop at 6.37 s.
+const RES = {"input":"34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo","type":"P2SH","verdict":"EXPOSED","reason":"spent-here","spent":451,"funded":5569,"balance":24859759320425,"exposedSats":24859759320425,"safeSats":0,"siblings":[],"whale":true};
+const PRICE = 44766, ADDR = RES.input, DUR = 12.733, FPS = 30;
+const STEPS = ['Reading this address from the blockchain', 'Finding the transaction that revealed the key', 'Reading what that spend made public'];
+const STEP_T = [3.30, 4.35, 5.40], SLAM = 6.37;
+const T = (+new URLSearchParams(location.search).get('t') || 0) % DUR;
+const clamp = x => Math.max(0, Math.min(1, x)), lerp = (a, b, k) => a + (b - a) * k, seg = (t, a, b) => clamp((t - a) / (b - a));
+function bez(x1, y1, x2, y2) { return x => { if (x <= 0) return 0; if (x >= 1) return 1; let lo = 0, hi = 1, s = .5; for (let i = 0; i < 30; i++) { s = (lo + hi) / 2; const bx = 3 * x1 * s * (1 - s) ** 2 + 3 * x2 * s * s * (1 - s) + s ** 3; if (bx < x) lo = s; else hi = s } return 3 * y1 * s * (1 - s) ** 2 + 3 * y2 * s * s * (1 - s) + s ** 3 } }
+const CAM = bez(.77, 0, .175, 1), OUT = bez(.23, 1, .32, 1), IN = bez(.55, 0, 1, .45);
+const money = v => v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v / 1e6).toFixed(0) + 'M' : '$' + Math.round(v).toLocaleString('en-US');
+let W, D, $;
+const rect = s => { const e = typeof s === 'string' ? $(s) : s; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, l: r.left, t: r.top, w: r.width, h: r.height } };
+
+function setCap(t) {
+  const C = [[0, 1.03, 'The #1 Bitcoin wallet.<br><b>Key already public.</b>'], [1.43, 3.17, 'Paste <b>any</b> address.'], [3.25, 5.93, 'It reads what the chain<br>already knows.'],
+             [6.40, 8.50, 'Every spend put the key<br><b>on-chain. Forever.</b>'], [9.10, 11.62, 'Even the <b>biggest whales.</b>'], [11.67, 12.45, 'Free. <b>Check yours.</b>']];
+  const c = C.find(([a, b]) => t >= a && t < b), el = document.getElementById('cap'), box = el.parentNode;
+  if (!c) { box.style.opacity = 0; return } box.style.opacity = 1;
+  el.innerHTML = c[2]; const k = c[0] === 0 ? 1 : OUT(seg(t, c[0], c[0] + .22)); el.style.transform = `translateY(${(1 - k) * 60}%)`; box.style.opacity = k; box.style.transform = `scale(${.94 + k * .06})`;
+}
+function stateCard(t) {
+  if (!$('#out .card:not(.scan)')) { $('#a').value = ADDR; $('#go').textContent = 'Check'; W.__render(RES) }
+  const st = $('#out .stamp'), big = $('#out .big'), sub = $('#out .bigsub');
+  if (t >= 6.0) {
+    let sc = 1, sx = 1, sy = 1, op = 1;
+    if (t < SLAM) { const k = seg(t, 6.20, SLAM); sc = lerp(2.4, 1, IN(k)); op = clamp(k * 3) }
+    else { const k = seg(t, SLAM, SLAM + .2); sx = lerp(1.08, 1, OUT(k)); sy = lerp(.92, 1, OUT(k)) }
+    st.style.transform = `rotate(-4deg) scale(${sc * sx},${sc * sy})`; st.style.opacity = t < 6.2 ? 0 : op;
+    const k = OUT(seg(t, 6.47, 7.23)); big.textContent = money(PRICE * RES.exposedSats / 1e8 * k);
+    sub.innerHTML = `<b>${Math.round(RES.exposedSats / 1e8 * k).toLocaleString('en-US')} BTC</b> behind a key anyone can read`;
+  } else { st.style.transform = 'rotate(-4deg)'; st.style.opacity = 1 }
+}
+function stateInput(t) {
+  const done = i => (i < 2 && t >= STEP_T[i + 1]) || (i === 2 && t >= 5.85);
+  $('#out').innerHTML = t >= 3.17 ? '<div class="card scan">' + STEPS.map((s, i) => t < STEP_T[i] ? '' : `<div style="opacity:${OUT(seg(t, STEP_T[i], STEP_T[i] + .2))};transform:translateY(${(1 - OUT(seg(t, STEP_T[i], STEP_T[i] + .2))) * 8}px)"><span class="${done(i) ? 'ok' : 'run'}">${done(i) ? '&#10003;' : ''}</span>${s}</div>`).join('') + '</div>' : '';
+  const pasted = t >= 2.13; $('#a').value = pasted ? ADDR : ''; $('#go').textContent = pasted ? 'Check' : 'Paste';
+  const sw = seg(t, 2.13, 2.5); $('#a').style.background = pasted && sw < 1 ? `linear-gradient(90deg, rgba(229,55,42,.22) ${sw * 100}%, transparent ${sw * 100}%)` : 'transparent';
+  const k = seg(t, 3.11, 3.29); $('#go').style.transform = `scale(${k > 0 && k < 1 ? 1 - Math.sin(k * Math.PI) * .06 : 1})`;
+}
+function stateBoard(t) {
+  if (!$('#out .card:not(.scan)')) W.__render(RES);
+  const rows = [...D.querySelectorAll('#board > button')];
+  rows.forEach((b, i) => { const k = OUT(seg(t, 9.03 + i * .067, 9.03 + i * .067 + .3)); b.style.opacity = k; b.style.transform = `translateY(${(1 - k) * 16}px)`;
+    const v = b.querySelector('.vr'); if (v) { const j = rows.slice(0, i).filter(x => x.querySelector('.vr')).length, a = 9.45 + j * .067, kk = seg(t, a, a + .16);
+      v.style.display = 'inline-block'; v.style.opacity = kk > 0 ? 1 : 0; v.style.transform = `scale(${kk > 0 ? lerp(1.9, 1, OUT(kk)) : 1.9}) rotate(-4deg)` } });
+  const n = Math.round(OUT(seg(t, 9.2, 10.3)) * 27); const em = D.querySelectorAll('#bsum em'); if (em[0]) em[0].textContent = `${n} of the 40`;
+}
+function dim(v) { D.querySelectorAll('.w > *').forEach(e => { if (e.id !== 'out') e.style.opacity = v }) }
+
+function frame(t) {
+  const mode = t < 1.23 || (t >= 6.0 && t < 9.03) ? 'card' : t < 6.0 ? 'input' : 'board';
+  dim(1);
+  if (mode === 'card') stateCard(t); else if (mode === 'input') stateInput(t); else stateBoard(t);
+  const card = rect('#out'), form = rect('#f');
+  const st = mode !== 'input' ? rect('#out .stamp') : null, big = mode !== 'input' ? rect('#out .big') : null;
+  const heroY = st ? (st.y + big.y) / 2 : 0;
+  let x = 270, y, z;
+  // full-width UI stays at 1.0-1.1x so nothing is cropped; big zooms only on centred objects
+  if (t < 1.03) { y = heroY; z = lerp(1.08, 1.12, t / 1.03) }
+  else if (t < 1.43) { const k = CAM(seg(t, 1.03, 1.43)); y = lerp(t < 1.23 ? heroY : form.y + 700, form.y + 30, k); z = lerp(1.12, 1.06, k) }
+  else if (t < 3.17) { y = form.y + 30; z = lerp(1.06, 1.1, seg(t, 1.43, 3.17)) }
+  else if (t < 6.0) { const k = CAM(seg(t, 3.17, 3.77)); y = lerp(form.y + 30, card.t + 40, k); z = lerp(1.1, 1.04, k) + seg(t, 3.77, 6.0) * .03 }
+  else if (t < SLAM) { const k = CAM(seg(t, 6.0, SLAM)); y = lerp(card.t + 40, heroY, k); z = lerp(1.07, 1.0, k); dim(lerp(1, .3, seg(t, 5.93, 6.2))) }
+  else if (t < 8.5) { const p = seg(t, SLAM, SLAM + .25); y = heroY; z = (p < 1 ? 1 + Math.sin(p * Math.PI) * .05 : 1) + seg(t, SLAM + .25, 8.5) * .1; dim(lerp(.3, 1, seg(t, 6.6, 7.0))) }
+  else if (t < 9.03) { const kp = OUT(seg(t, 8.5, 8.85)), kz = IN(seg(t, 8.5, 9.03)); x = lerp(270, st.x, kp); y = lerp(heroY, st.y, kp); z = lerp(1.1, 9, kz) }
+  else { const b0 = D.querySelector('#board > button .vr'); const bz = rect(b0 || '#board'), bd = rect('#bsum');
+    if (t < 11.67) { const em = rect(D.querySelector('#bsum em') || '#bsum'); const k = OUT(seg(t, 9.03, 10.0)); x = lerp(em.x, 270, k); y = lerp(em.y, bd.t + 215, k); z = lerp(4.2, 1.0, k) + seg(t, 10.0, 11.67) * .03 }
+    else if (t < 12.2) { y = bd.t + 215; z = lerp(1.03, 1.06, seg(t, 11.67, 12.2)) }
+    else { const k = CAM(seg(t, 12.2, DUR)); y = lerp(bd.t + 215, heroY, k); z = lerp(1.06, 1.08, k) } }  // whip back up to the exact frame-0 framing: seamless loop
+  const sh = tt => { if (tt < 0) return [0, 0]; const n = Math.floor(tt * FPS + 1e-6), a = 14 * Math.pow(.6, n); return [a * (n % 2 ? -1 : 1) * .8, a * (n % 3 === 1 ? -1 : 1) * .6] };
+  const [s1, s2] = sh(t - SLAM), [s3, s4] = sh(t);
+  document.getElementById('cam').style.transform = `translate(${270 - x * z + s1 + s3}px,${360 - y * z + s2 + s4}px) scale(${z})`;
+  document.getElementById('flash').style.opacity = t >= SLAM && t < SLAM + .067 ? .25 : t >= SLAM + .067 && t < SLAM + .1 ? .1 : 0;
+  const cur = D.getElementById('vcur'), rp = D.getElementById('vrip'), inp = rect('#a'), go = rect('#go');
+  if (t >= 1.5 && t < 3.4) { let cx, cy;
+    if (t < 2.05) { const k = OUT(seg(t, 1.5, 2.05)); cx = lerp(inp.l + inp.w * .8, inp.l + 60, k); cy = lerp(inp.y + 90, inp.y + 4, k) }
+    else if (t < 2.6) { cx = inp.l + 60; cy = inp.y + 4 }
+    else { const k = CAM(seg(t, 2.6, 3.08)); cx = lerp(inp.l + 60, go.x - 4, k); cy = lerp(inp.y + 4, go.y + 4, k) }
+    const click = [2.13, 3.17].some(a => t >= a - .04 && t < a + .1); cur.style.display = 'block'; cur.style.transform = `translate(${cx}px,${cy}px) scale(${click ? .86 : 1})`;
+    const ra = [2.13, 3.17].find(a => t >= a && t < a + .35); if (ra) { const k = seg(t, ra, ra + .35); rp.style.display = 'block'; rp.style.transform = `translate(${cx - 18}px,${cy - 18}px) scale(${.4 + k})`; rp.style.opacity = 1 - k } else rp.style.display = 'none';
+  } else { cur.style.display = 'none'; rp.style.display = 'none' }
+  setCap(t);
+}
+f.onload = () => {
+  W = f.contentWindow; D = W.document; $ = s => D.querySelector(s);
+  const s = D.createElement('style'); s.textContent = '*{animation:none!important;transition:none!important}html,body{overflow:hidden!important}#vcur,#vrip{position:absolute;left:0;top:0;z-index:99;display:none;pointer-events:none}#vrip{width:36px;height:36px;border-radius:50%;border:3px solid #E5372A}';
+  D.head.appendChild(s);
+  D.body.insertAdjacentHTML('beforeend', '<svg id="vcur" width="26" height="30" viewBox="0 0 26 30"><path d="M2 2 L2 24 L8 18 L12 28 L16 26 L12 17 L21 17 Z" fill="#0E0E0F" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><div id="vrip"></div>');
+  const go = () => { if (!W.__render || !D.querySelector('#bsum').textContent || !D.querySelector('#board > button')) return setTimeout(go, 40); W.__price(PRICE); frame(T); document.title = 'ready' }; go();
+};
+</script>
+</body></html>

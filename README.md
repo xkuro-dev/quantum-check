@@ -21,10 +21,9 @@ has ever been revealed on-chain. This page checks that, using public block explo
 2. The same key hash in its other formats: P2PKH, P2WPKH and P2SH-P2WPKH.
 3. The spending input that revealed the key: single keys, and m-of-n multisig in P2SH / P2WSH.
 4. Coins paid straight to the revealed key (P2PK), for both its compressed and uncompressed encoding.
-5. A built-in list of famous early P2PK keys (genesis block, block 1), whose addresses alone don't show it.
+5. A list of 161,126 public keys that received raw P2PK outputs in 2009-2011 (built from Blockchair output dumps, `data/p2pk/`), loaded one small shard at a time and confirmed against live chain data. It catches early addresses whose key is public even though the address never spent.
 
-Known limits: an address from 2009-2011 can also hold P2PK coins that can only be found from its public key
-(paste the key to check); keys revealed off-chain (signed messages, shared xpubs) are invisible to any chain tool;
+Known limits: P2PK outputs from 2012 onward are not in the list (paste the public key to check those); keys revealed off-chain (signed messages, shared xpubs) are invisible to any chain tool;
 every key is briefly exposed while a spend waits in the mempool. No quantum computer can do this today. Not financial advice.
 
 ## Privacy
