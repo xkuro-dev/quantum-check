@@ -257,47 +257,58 @@ function render(r) {
 // ---------- share card (drawn in the browser, 1200x675) ----------
 const COL = { 'EXPOSED': '#E5372A', 'SATOSHI-ERA': '#B8892E', 'SAFE FOR NOW': '#1E9E5A', 'UNUSED': '#6b6860', 'KEY PUBLIC, EMPTY': '#6b6860' };
 async function drawCard(r, showBal) {
-  await Promise.all(['900 112px "Inter Tight"', '800 104px "Inter Tight"', '700 30px "Inter Tight"', '400 30px Inter', '400 24px "Geist Mono"', '600 32px "Geist Mono"', '500 18px "Geist Mono"'].map(f => document.fonts.load(f))).catch(() => {});
-  const c = document.createElement('canvas'); c.width = 1200; c.height = 675; const g = c.getContext('2d');
-  g.fillStyle = '#FAF9F6'; g.fillRect(0, 0, 1200, 675);
-  g.fillStyle = '#0E0E0F'; g.fillRect(0, 0, 1200, 52);
-  g.font = '500 18px "Geist Mono"'; g.textBaseline = 'middle'; g.fillStyle = '#FAF9F6';
-  g.fillText(PRICE ? `BTC $${PRICE.toLocaleString('en-US')}` : 'BITCOIN', 44, 27);
-  const rt = 'EXPOSED ON-CHAIN: 7.16M BTC (35.6%)'; g.textAlign = 'right'; g.fillText(rt, 1156, 27); g.textAlign = 'left';
-  const col = COL[r.verdict], LEFT = 64, COLX = 790;
+  await Promise.all(['900 150px "Inter Tight"', '800 150px "Inter Tight"', '700 38px "Inter Tight"', '400 38px Inter', '400 30px "Geist Mono"', '600 40px "Geist Mono"', '500 26px "Geist Mono"'].map(f => document.fonts.load(f))).catch(() => {});
+  // 3:4 (1080x1440): the tallest image X shows uncropped in the phone timeline
+  const Wd = 1080, Ht = 1440, c = document.createElement('canvas'); c.width = Wd; c.height = Ht; const g = c.getContext('2d');
+  const col = COL[r.verdict], L = 80, CW = Wd - 2 * L;
   const fit = (txt, weight, size, family, maxW, spacing = 0) => { let s = size; for (; s > 20; s -= 2) { g.font = `${weight} ${s}px ${family}`; g.letterSpacing = spacing + 'px'; if (g.measureText(txt).width <= maxW) break } return s };
-  // stamp: set the final font first, then measure, then draw the box around it
-  g.save(); g.translate(LEFT + 4, 165); g.rotate(-4 * Math.PI / 180);
-  fit(r.verdict, 900, 112, '"Inter Tight"', 600, 6);
-  const tw = g.measureText(r.verdict).width - 6, W = tw + 64, H = 136;
-  g.strokeStyle = col; g.lineWidth = 9; roundRect(g, 0, -H / 2, W, H, 16); g.stroke();
-  g.globalAlpha = .45; g.lineWidth = 3; roundRect(g, 11, -H / 2 + 11, W - 22, H - 22, 9); g.stroke(); g.globalAlpha = 1;
-  g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(r.verdict, 32, 5); g.letterSpacing = '0px';
+  g.fillStyle = '#FAF9F6'; g.fillRect(0, 0, Wd, Ht);
+  // ticker bar
+  g.fillStyle = '#0E0E0F'; g.fillRect(0, 0, Wd, 76); g.textBaseline = 'middle'; g.fillStyle = '#FAF9F6'; g.font = '500 26px "Geist Mono"';
+  g.fillText(PRICE ? `BTC $${PRICE.toLocaleString('en-US')}` : 'BITCOIN', L, 39);
+  g.textAlign = 'right'; g.fillText('EXPOSED ON-CHAIN: 35.6%', Wd - L, 39); g.textAlign = 'left';
+  // label
+  g.fillStyle = '#6f6b62'; g.font = '400 30px "Geist Mono"'; g.textAlign = 'center';
+  g.fillText(r.type === 'P2PK' ? 'PUBLIC KEY ' + short(r.input) : 'WALLET ' + short(r.input), Wd / 2, 190); g.textAlign = 'left';
+  // stamp, centered: final font first, then measure, then the box
+  g.save(); g.translate(Wd / 2, 380); g.rotate(-4 * Math.PI / 180);
+  fit(r.verdict, 900, 150, '"Inter Tight"', CW - 120, 8);
+  const tw = g.measureText(r.verdict).width - 8, W = tw + 84, H = 190;
+  g.strokeStyle = col; g.lineWidth = 12; roundRect(g, -W / 2, -H / 2, W, H, 22); g.stroke();
+  g.globalAlpha = .45; g.lineWidth = 4; roundRect(g, -W / 2 + 15, -H / 2 + 15, W - 30, H - 30, 12); g.stroke(); g.globalAlpha = 1;
+  g.fillStyle = col; g.textAlign = 'center'; g.fillText(r.verdict, 4, 8); g.letterSpacing = '0px';
   g.restore();
-  // main line + sub (left column)
-  g.fillStyle = '#0E0E0F'; g.textBaseline = 'alphabetic';
+  // main line + sub
   let main, sub;
   if (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') {
     if (showBal && r.exposedSats > 0) { main = PRICE ? usd(r.exposedSats) : btc(r.exposedSats) + ' BTC'; sub = `${btc(r.exposedSats)} BTC behind a key anyone can read` }
     else { main = 'Key is public.'; sub = 'A big enough quantum computer could start here.' }
-  } else if (r.verdict === 'SAFE FOR NOW') { main = 'Key never revealed.'; sub = showBal ? `${btc(r.safeSats)} BTC behind a key nobody has seen` : 'I\'m in the 64.4% of Bitcoin that is hidden.' }
+  } else if (r.verdict === 'SAFE FOR NOW') { main = r.reason === 'never-spent-script' ? 'Script hidden.' : 'Key never revealed.'; sub = showBal ? `${btc(r.safeSats)} BTC behind a key nobody has seen` : 'In the 64.4% of Bitcoin that is still hidden.' }
   else { main = r.verdict === 'UNUSED' ? 'Never used.' : 'Key public, empty.'; sub = 'Nothing at risk right now.' }
-  fit(main, 800, 104, '"Inter Tight"', 680, -3); g.fillText(main, LEFT, 395); g.letterSpacing = '0px';
-  fit(sub, 400, 30, 'Inter', 680); g.fillStyle = '#5e5b54'; g.fillText(sub, LEFT + 2, 448);
-  // details (right column)
-  const det = [[r.type === 'P2PK' ? 'public key' : 'wallet', short(r.input), '#0E0E0F']];
-  if (r.firstSeen) { det.push(['first seen', day(r.firstSeen), col]); det.push(['key public for', days(r.firstSeen).toLocaleString('en-US') + ' days', col]) }
-  if (r.spent > 0) det.push(['spent from', r.spent.toLocaleString('en-US') + ' times', col]);
-  if (r.reveal && r.reveal.kind === 'multisig') det.push(['multisig', `${r.reveal.m}-of-${r.reveal.n}, all keys public`, col]);
-  else if (r.revealedIn && r.revealedIn.time && !r.firstSeen) det.push(['last spent', day(r.revealedIn.time), col]);
-  if (r.verdict === 'SAFE FOR NOW') det.push(['key', 'never revealed', col]);
-  g.fillStyle = '#e8e4da'; g.fillRect(COLX - 36, 120, 2, 360);
-  det.slice(0, 3).forEach(([k, v, c2], i) => { const y = 160 + i * 112; g.fillStyle = '#8a867c'; g.font = '400 24px "Geist Mono"'; g.fillText(k, COLX, y); g.fillStyle = c2; fit(v, 600, 32, '"Geist Mono"', 1200 - COLX - 50); g.fillText(v, COLX, y + 42) });
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#0E0E0F';
+  fit(main, 800, 150, '"Inter Tight"', CW, -5); g.fillText(main, Wd / 2, 700); g.letterSpacing = '0px';
+  g.fillStyle = '#5e5b54'; fit(sub, 400, 38, 'Inter', CW); g.fillText(sub, Wd / 2, 772);
+  // meter: where this wallet sits
+  const mY = 860, mH = 64, aW = Math.round(CW * .356);
+  g.fillStyle = '#E5372A'; roundRect(g, L, mY, aW, mH, 12); g.fill(); g.fillRect(L + aW - 12, mY, 12, mH);
+  g.fillStyle = '#E8F5EE'; roundRect(g, L + aW, mY, CW - aW, mH, 12); g.fill(); g.fillRect(L + aW, mY, 12, mH);
+  g.font = '600 26px "Geist Mono"'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('EXPOSED 35.6%', L + 18, mY + mH / 2);
+  g.textAlign = 'right'; g.fillStyle = '#15703F'; g.fillText('HIDDEN 64.4%', L + CW - 18, mY + mH / 2);
+  const here = r.verdict === 'SAFE FOR NOW' ? L + aW + (CW - aW) / 2 : (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') ? L + aW / 2 : null;
+  if (here) { g.fillStyle = col; g.textAlign = 'center'; g.font = '600 26px "Geist Mono"'; g.fillText('▲ this wallet', here, mY + mH + 34) }
+  // details
+  const det = [];
+  if (r.firstSeen) { det.push(['first seen', day(r.firstSeen)]); det.push(['key public for', days(r.firstSeen).toLocaleString('en-US') + ' days']) }
+  if (r.spent > 0) det.push(['spent from', r.spent.toLocaleString('en-US') + ' times']);
+  if (r.reveal && r.reveal.kind === 'multisig') det.push(['multisig', `${r.reveal.m}-of-${r.reveal.n}, all keys public`]);
+  else if (r.revealedIn && r.revealedIn.time && !r.firstSeen) det.push(['last spent', day(r.revealedIn.time)]);
+  if (r.verdict === 'SAFE FOR NOW') det.push(['key', 'never on-chain']);
+  g.textBaseline = 'alphabetic';
+  det.slice(0, 3).forEach(([k, v], i) => { const y = 1060 + i * 92; g.textAlign = 'left'; g.fillStyle = '#6f6b62'; g.font = '400 30px "Geist Mono"'; g.fillText(k, L, y); g.textAlign = 'right'; g.fillStyle = col; fit(v, 600, 40, '"Geist Mono"', CW - 330); g.fillText(v, Wd - L, y); g.fillStyle = '#e8e4da'; g.fillRect(L, y + 30, CW, 2) });
   // footer: the URL is the second loudest thing on the card
-  g.fillStyle = '#e8e4da'; g.fillRect(0, 568, 1200, 2);
-  g.fillStyle = '#E5372A'; roundRect(g, LEFT, 609, 22, 22, 4); g.fill();
-  g.fillStyle = '#0E0E0F'; g.font = '700 30px "Inter Tight"'; g.fillText('Quantum Check', LEFT + 34, 631);
-  g.textAlign = 'right'; g.font = '600 30px "Geist Mono"'; g.fillText(SITE, 1136, 631);
+  g.fillStyle = '#0E0E0F'; g.fillRect(0, Ht - 190, Wd, 190);
+  g.textAlign = 'center'; g.fillStyle = '#FAF9F6'; g.font = '700 38px "Inter Tight"'; g.fillText('Is yours exposed? Check in 3 seconds:', Wd / 2, Ht - 115);
+  g.fillStyle = '#FF5A4E'; fit(SITE, 600, 42, '"Geist Mono"', CW); g.fillText(SITE, Wd / 2, Ht - 55);
   return new Promise(res => c.toBlob(res, 'image/png'));
 }
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath() }
