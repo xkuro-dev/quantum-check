@@ -1,0 +1,4 @@
+Fonts in this folder are redistributed under the SIL Open Font License 1.1 (https://openfontlicense.org):
+- Inter and Inter Tight - Copyright The Inter Project Authors (https://github.com/rsms/inter)
+- Geist Mono - Copyright Vercel, in collaboration with basement.studio (https://github.com/vercel/geist-font)
+Latin subsets as served by Google Fonts. No changes were made to the fonts.
