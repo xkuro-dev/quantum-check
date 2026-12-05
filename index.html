@@ -70,7 +70,8 @@ button:active{transform:scale(.97)}
 .why{font-size:15px;color:#3b3934;margin-top:16px;line-height:1.55}
 .why small{display:block;color:var(--mute);font-size:12.5px;margin-top:8px;line-height:1.5}
 .btns{display:flex;gap:10px;margin-top:16px}
-.btns button{flex:1;border-radius:12px;padding:14px 10px;font-family:'Inter Tight';font-weight:700;font-size:15px}
+.btns button,.btns a{flex:1;border-radius:12px;padding:14px 10px;font-family:'Inter Tight';font-weight:700;font-size:15px;text-align:center;text-decoration:none}
+.savecard{display:block;margin:10px auto 0;background:none;border:0;font-family:'Geist Mono';font-size:11.5px;color:var(--dim);text-decoration:underline;cursor:pointer}
 .p{background:var(--ink);color:#fff}.s{background:#fff;border:1.5px solid var(--ink)!important;color:var(--ink)}
 .opt{display:flex;justify-content:center;gap:8px;align-items:center;font-family:'Geist Mono';font-size:11px;color:var(--mute);margin-top:10px}
 .opt input{width:15px;height:15px;accent-color:var(--ink);flex:none}
@@ -241,7 +242,7 @@ let BOARD = null, CARD = null, cardTok = 0, running = '';
 function render(r) {
   const bad = r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA', helpFirst = bad && !r.whale;
   const rare = r.verdict === 'EXPOSED' && BOARD ? `<div class="bigsub" style="margin-top:10px;font-size:13px">${BOARD.ex} of the ${BOARD.n} biggest wallets got this too.</div>` : '';
-  const postB = `<button class="${helpFirst ? 's' : 'p'}" id="post">Post my result</button>`, whatB = `<button class="${helpFirst ? 'p' : 's'}" id="what">What to do</button>`;
+  const postB = `<a class="${helpFirst ? 's' : 'p'}" id="post" href="${intentUrl(r, !!r.whale)}" target="_blank" rel="noopener">Post on X</a>`, whatB = `<button class="${helpFirst ? 'p' : 's'}" id="what">What to do</button>`;
   out.innerHTML = `<div class="card">
    <div class="tag">VERDICT FOR ${short(r.input)}</div>
    <div class="stamp ${STYLE[r.verdict]}${r.verdict.length > 8 ? ' long' : ''}">${r.verdict}</div>
@@ -249,12 +250,13 @@ function render(r) {
    <div class="chips">${chips(r)}</div>
    <div class="why">${explain(r)}</div>
    <div class="btns">${helpFirst ? whatB + postB : postB + whatB}</div>
-   <label class="opt"><input type="checkbox" id="showbal" ${r.whale ? 'checked' : ''}> ${r.whale ? 'show the amount on the card' : 'show my balance on the card (others will see it)'}</label>
+   <label class="opt"><input type="checkbox" id="showbal" ${r.whale ? 'checked' : ''}> ${r.whale ? 'show the amount in the post' : 'show my balance in the post (others will see it)'}</label>
+   <button class="savecard" id="save">or save the result card as an image</button>
    <div class="todo" id="todo">${todo(r)}</div></div>`;
   $('#what').onclick = () => $('#todo').classList.toggle('on');
   const prep = () => { CARD = null; const t = ++cardTok; drawCard(r, $('#showbal').checked).then(b => { if (t === cardTok) CARD = b }) };
-  $('#showbal').onchange = prep; prep();
-  $('#post').onclick = () => share(r, $('#showbal').checked);
+  $('#showbal').onchange = () => { prep(); $('#post').href = intentUrl(r, $('#showbal').checked) }; prep();
+  $('#save').onclick = () => share(r, $('#showbal').checked);
 }
 
 // ---------- share card (drawn in the browser, 1200x675) ----------
@@ -327,16 +329,17 @@ function postText(r, showBal) {
   return `Checked a Bitcoin address against a future quantum computer: ${r.verdict}.\n\nCheck yours:`;
 }
 const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) } catch { return false } })();
+const VR = { 'EXPOSED': 'r/exposed/', 'SAFE FOR NOW': 'r/safe/', 'SATOSHI-ERA': 'r/satoshi/' };
+function intentUrl(r, showBal) { return 'https://x.com/intent/post?text=' + encodeURIComponent(postText(r, showBal)) + '&url=' + encodeURIComponent('https://' + SITE + '/' + (VR[r.verdict] || '')) }
 async function share(r, showBal) {
   const R = { 'EXPOSED': 'r/exposed/', 'SAFE FOR NOW': 'r/safe/', 'SATOSHI-ERA': 'r/satoshi/' };
   const text = postText(r, showBal), url = 'https://' + SITE + '/' + (R[r.verdict] || '');
   if (canShareFiles && CARD) {   // phones: share sheet with the image, called right inside the tap (iOS needs that)
     try { await navigator.share({ files: [new File([CARD], 'quantum-check.png', { type: 'image/png' })], text: text + '\n' + url }); return } catch (e) { if (e.name === 'AbortError') return }
   }
-  const win = window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank');  // opened inside the tap, so no popup blocker
   const blob = CARD || await drawCard(r, showBal);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quantum-check.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast(win ? 'Card saved. Attach it to your post on X.' : 'Card saved. Open X and attach it to your post.');
+  toast('Card saved.');
 }
 window.__drawCard = drawCard; window.__render = r => { last = r; render(r) }; window.__price = setPrice;
 
