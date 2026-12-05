@@ -314,7 +314,8 @@ function postText(r, showBal) {
 }
 const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) } catch { return false } })();
 async function share(r, showBal) {
-  const text = postText(r, showBal), url = 'https://' + SITE + '/';
+  const R = { 'EXPOSED': 'r/exposed/', 'SAFE FOR NOW': 'r/safe/', 'SATOSHI-ERA': 'r/satoshi/' };
+  const text = postText(r, showBal), url = 'https://' + SITE + '/' + (R[r.verdict] || '');
   if (canShareFiles && CARD) {   // phones: share sheet with the image, called right inside the tap (iOS needs that)
     try { await navigator.share({ files: [new File([CARD], 'quantum-check.png', { type: 'image/png' })], text: text + '\n' + url }); return } catch (e) { if (e.name === 'AbortError') return }
   }
