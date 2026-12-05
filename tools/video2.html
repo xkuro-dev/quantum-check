@@ -7,14 +7,16 @@ iframe{width:540px;height:3200px;border:0;display:block}
 .cap .m{overflow:hidden;border-radius:16px;background:#0E0E0F;box-shadow:0 14px 34px rgba(0,0,0,.28)}
 .cap .tx{color:#FAF9F6;font-family:'Inter Tight';font-weight:800;font-size:33px;letter-spacing:-.8px;line-height:1.1;padding:13px 20px;text-align:center;max-width:500px}
 .cap .tx b{color:#FF5A4E}
-.brand{position:absolute;left:16px;bottom:16px;background:#0E0E0F;color:#FAF9F6;border-radius:10px;padding:7px 12px;font-family:'Inter Tight';font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px;opacity:.92}
+.cap .lb{font-family:'Geist Mono';font-size:11px;letter-spacing:2px;color:#9a968c;text-align:center;padding-top:9px;display:flex;align-items:center;justify-content:center;gap:6px}.cap .lb i{width:8px;height:8px;background:#E5372A;border-radius:2px}
+.cap .tx{padding-top:4px!important}
+.brand{display:none}
 .brand i{width:10px;height:10px;background:#E5372A;border-radius:2px}
 #flash{position:absolute;inset:0;background:#E5372A;opacity:0;pointer-events:none}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(14,14,15,.16) 100%)}
 </style></head><body>
 <div id="cam"><iframe id="f" src="../index.html?api=bs&video=1"></iframe></div>
 <div id="vig"></div><div id="flash"></div>
-<div class="cap"><div class="m"><div class="tx" id="cap"></div></div></div>
+<div class="cap"><div class="m"><div class="lb"><i></i>QUANTUM CHECK</div><div class="tx" id="cap"></div></div></div>
 <div class="brand"><i></i>Quantum Check</div>
 <script>
 // Deterministic motion timeline: tools/video2.html?t=<seconds>. One camera over the real page, no hard cuts.
@@ -47,7 +49,7 @@ function stateCard(t) {
     else { const k = seg(t, SLAM, SLAM + .2); sx = lerp(1.08, 1, OUT(k)); sy = lerp(.92, 1, OUT(k)) }
     st.style.transform = `rotate(-4deg) scale(${sc * sx},${sc * sy})`; st.style.opacity = t < 6.2 ? 0 : op;
     const k = OUT(seg(t, 6.47, 7.23)); big.textContent = money(PRICE * RES.exposedSats / 1e8 * k);
-    sub.innerHTML = `<b>${Math.round(RES.exposedSats / 1e8 * k).toLocaleString('en-US')} BTC</b> behind a key anyone can read`;
+    sub.innerHTML = `<b>${Math.round(RES.exposedSats / 1e8 * k).toLocaleString('en-US')} BTC</b> behind keys anyone can read`;
   } else { st.style.transform = 'rotate(-4deg)'; st.style.opacity = 1 }
 }
 function stateInput(t) {
