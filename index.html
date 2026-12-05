@@ -129,6 +129,13 @@ h2{font-family:'Inter Tight';font-weight:800;font-size:26px;letter-spacing:-.03e
 <button class="more" id="bmore" hidden>Show all</button>
 <p class="h2s" style="margin-top:10px">Exchanges can move to fresh addresses in one transaction. This shows where coins stand today, not a countdown.</p>
 
+<h2>Ledger, Trezor, Coinbase?</h2>
+<div class="three">
+ <div class="t" style="border-color:var(--ink)"><h3>HARDWARE WALLETS AND MOST APPS</h3><p>Ledger, Trezor and most wallet apps send your change to a brand-new address after every payment. So your coins usually sit on addresses that never sent anything: safe for now. The risk comes from reusing one address. Check the addresses your wallet lists under the account.</p></div>
+ <div class="t" style="border-color:var(--ink)"><h3>EXCHANGES</h3><p>On Coinbase, Binance and other exchanges you don't hold an address or a key: the exchange does. Their cold storage is on the whale board above, and moving it to fresh addresses is their job.</p></div>
+ <div class="t" style="border-color:var(--ink)"><h3>OLD WALLETS, PAPER WALLETS, REUSED ADDRESSES</h3><p>The highest risk: one address you received to again and again, and spent from. Check those first. No rush: no quantum computer can do this today.</p></div>
+</div>
+
 <h2>What each verdict means</h2>
 <div class="three">
  <div class="t" style="border-color:var(--green)"><h3 style="color:var(--green)">SAFE FOR NOW</h3><p>You never spent from this address. The chain only shows a hash of your key, and a quantum computer can't reverse a hash.</p></div>
@@ -238,14 +245,16 @@ function chips(r) {
   return c.join('');
 }
 function headline(r) {
-  if (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') return r.exposedSats > 0 ? `<div class="big">${PRICE ? usd(r.exposedSats) : btc(r.exposedSats) + ' BTC'}</div><div class="bigsub">${PRICE ? `<b>${btc(r.exposedSats)} BTC</b> ` : ''}behind a key anyone can read</div>` : `<div class="bigsub" style="margin-top:18px">The key is public. Nothing on it right now.</div>`;
+  if (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') return r.exposedSats > 0 ? `<div class="big">${PRICE ? usd(r.exposedSats) : btc(r.exposedSats) + ' BTC'}</div><div class="bigsub">${PRICE ? `<b>${btc(r.exposedSats)} BTC</b> ` : ''}${behind(r)}</div>` : `<div class="bigsub" style="margin-top:18px">The key is public. Nothing on it right now.</div>`;
   if (r.verdict === 'SAFE FOR NOW') return `<div class="big" style="font-size:clamp(30px,9vw,44px)">${r.reason === 'never-spent-script' ? 'Script never revealed.' : 'Key never revealed.'}</div><div class="bigsub">${btc(r.safeSats)} BTC behind a key nobody has seen</div><div class="meter"><div class="a">EXPOSED 35.6%</div><div class="b">HIDDEN 64.4% &#9664; here</div></div>`;
   return '';
 }
+const multi = r => (r.reveal && r.reveal.kind === 'multisig') || ((r.type === 'P2SH' || r.type === 'P2WSH') && !(r.reveal && r.reveal.kind === 'single'));
+const behind = r => multi(r) ? 'behind keys anyone can read' : 'behind a key anyone can read';
 let BOARD = null, CARD = null, cardTok = 0, running = '';
 function render(r) {
   const bad = r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA', helpFirst = bad && !r.whale;
-  const rare = r.verdict === 'EXPOSED' && BOARD ? `<div class="bigsub" style="margin-top:10px;font-size:13px">${BOARD.ex} of the ${BOARD.n} biggest wallets got this too.</div>` : '';
+  const rare = r.verdict === 'EXPOSED' && BOARD ? `<div class="bigsub" style="margin-top:10px;font-size:13px">${BOARD.ex} of the ${BOARD.n} biggest addresses got this too.</div>` : '';
   const postB = `<a class="${helpFirst ? 's' : 'p'}" id="post" href="${intentUrl(r, !!r.whale)}" target="_blank" rel="noopener">Post on <svg class="xl" viewBox="0 0 1200 1227" aria-label="X" role="img"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>`, whatB = `<button class="${helpFirst ? 'p' : 's'}" id="what">What to do</button>`;
   out.innerHTML = `<div class="card">
    <div class="tag">VERDICT FOR ${short(r.input)}</div>
@@ -290,7 +299,7 @@ async function drawCard(r, showBal) {
   // main line + sub
   let main, sub;
   if (r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA') {
-    if (showBal && r.exposedSats > 0) { main = PRICE ? usd(r.exposedSats) : btc(r.exposedSats) + ' BTC'; sub = `${btc(r.exposedSats)} BTC behind a key anyone can read` }
+    if (showBal && r.exposedSats > 0) { main = PRICE ? usd(r.exposedSats) : btc(r.exposedSats) + ' BTC'; sub = `${btc(r.exposedSats)} BTC ${behind(r)}` }
     else { main = 'Key is public.'; sub = 'A big enough quantum computer could start here.' }
   } else if (r.verdict === 'SAFE FOR NOW') { main = r.reason === 'never-spent-script' ? 'Script hidden.' : 'Key never revealed.'; sub = showBal ? `${btc(r.safeSats)} BTC behind a key nobody has seen` : 'In the 64.4% of Bitcoin that is still hidden.' }
   else { main = r.verdict === 'UNUSED' ? 'Never used.' : 'Key public, empty.'; sub = 'Nothing at risk right now.' }
@@ -326,10 +335,10 @@ function postText(r, showBal) {
   if (r.verdict === 'SATOSHI-ERA') return `Found ${btc(r.p2pk.balance)} BTC${r.firstSeen ? ' from ' + new Date(r.firstSeen * 1000).getUTCFullYear() : ''} sitting on a raw public key. SATOSHI-ERA: a quantum computer's first target.\n\nCheck any address:`;
   if (r.verdict === 'EXPOSED') return own
     ? 'Checked my Bitcoin against a future quantum computer: EXPOSED. My public key is already on-chain.\n\nCheck yours, takes 3 seconds:'
-    : `This Bitcoin wallet${amt ? ' holds ' + amt + ' and it' : ''} is EXPOSED to a future quantum computer. Its public key is already on-chain.\n\nCheck any address:`;
+    : `This Bitcoin address${amt ? ' holds ' + amt + ' and it' : ''} is EXPOSED to a future quantum computer. ${multi(r) ? 'Its keys are' : 'Its public key is'} already on-chain.\n\nCheck any address:`;
   if (r.verdict === 'SAFE FOR NOW') return own
     ? 'My Bitcoin is quantum-safe. For now. My key was never revealed on-chain.\n\n35.6% of all BTC can\'t say that. Check yours:'
-    : `This Bitcoin wallet${showBal ? ' holds ' + btc(r.safeSats) + ' BTC and' : ''} is SAFE FOR NOW against a quantum computer: its key was never revealed.\n\nCheck yours:`;
+    : `This Bitcoin address${showBal ? ' holds ' + btc(r.safeSats) + ' BTC and' : ''} is SAFE FOR NOW against a quantum computer: its key was never revealed.\n\nCheck yours:`;
   return `Checked a Bitcoin address against a future quantum computer: ${r.verdict}.\n\nCheck yours:`;
 }
 const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })) } catch { return false } })();
@@ -352,7 +361,7 @@ fetch('data/whales.json').then(r => r.json()).then(d => {
   const L = d.list, ex = L.filter(x => x.verdict === 'EXPOSED'), exB = ex.reduce((s, x) => s + x.balance, 0), all = L.reduce((s, x) => s + x.balance, 0);
   const asOf = new Date(d.asOf).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   BOARD = { ex: ex.length, n: L.length }; if (last && last.verdict === 'EXPOSED') render(last);
-  $('#bsum').innerHTML = `<em>${ex.length} of the ${L.length}</em> biggest wallets are EXPOSED, holding <em>${btc(exB)} BTC</em> (${Math.round(exB / all * 100)}% of their coins).`;
+  $('#bsum').innerHTML = `<em>${ex.length} of the ${L.length}</em> biggest addresses are EXPOSED, holding <em>${btc(exB)} BTC</em> (${Math.round(exB / all * 100)}% of their coins).`;
   $('#bsub').textContent = `The ${L.length} biggest Bitcoin addresses, checked with this exact code on ${asOf}. Tap one to re-check live.`;
   const V = { 'EXPOSED': 'vr', 'SAFE FOR NOW': 'vg', 'SATOSHI-ERA': 'vy' };
   const row = (x, i) => `<button data-a="${x.address}" data-w="1"><span class="rk">${i + 1}</span><span class="nm">${short(x.address)}<span>${x.type}${x.reveal && x.reveal.kind === 'multisig' ? ` &middot; ${x.reveal.m}-of-${x.reveal.n}` : ''}${x.spent ? ` &middot; spent ${x.spent.toLocaleString('en-US')}x` : ''}</span></span><span class="b">${btc(x.balance)}</span><span class="v ${V[x.verdict] || 'vn'}">${x.verdict === 'SAFE FOR NOW' ? 'SAFE' : x.verdict}</span></button>`;
