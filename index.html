@@ -71,6 +71,7 @@ button:active{transform:scale(.97)}
 .why small{display:block;color:var(--mute);font-size:12.5px;margin-top:8px;line-height:1.5}
 .btns{display:flex;gap:10px;margin-top:16px}
 .btns button,.btns a{flex:1;border-radius:12px;padding:14px 10px;font-family:'Inter Tight';font-weight:700;font-size:15px;text-align:center;text-decoration:none}
+.btns a{display:flex;align-items:center;justify-content:center;gap:7px}.xl{height:16px;width:auto;flex:none}
 .savecard{display:block;margin:10px auto 0;background:none;border:0;font-family:'Geist Mono';font-size:11.5px;color:var(--dim);text-decoration:underline;cursor:pointer}
 .p{background:var(--ink);color:#fff}.s{background:#fff;border:1.5px solid var(--ink)!important;color:var(--ink)}
 .opt{display:flex;justify-content:center;gap:8px;align-items:center;font-family:'Geist Mono';font-size:11px;color:var(--mute);margin-top:10px}
@@ -242,7 +243,7 @@ let BOARD = null, CARD = null, cardTok = 0, running = '';
 function render(r) {
   const bad = r.verdict === 'EXPOSED' || r.verdict === 'SATOSHI-ERA', helpFirst = bad && !r.whale;
   const rare = r.verdict === 'EXPOSED' && BOARD ? `<div class="bigsub" style="margin-top:10px;font-size:13px">${BOARD.ex} of the ${BOARD.n} biggest wallets got this too.</div>` : '';
-  const postB = `<a class="${helpFirst ? 's' : 'p'}" id="post" href="${intentUrl(r, !!r.whale)}" target="_blank" rel="noopener">Post on X</a>`, whatB = `<button class="${helpFirst ? 'p' : 's'}" id="what">What to do</button>`;
+  const postB = `<a class="${helpFirst ? 's' : 'p'}" id="post" href="${intentUrl(r, !!r.whale)}" target="_blank" rel="noopener">Post on <svg class="xl" viewBox="0 0 1200 1227" aria-label="X" role="img"><path fill="currentColor" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/></svg></a>`, whatB = `<button class="${helpFirst ? 'p' : 's'}" id="what">What to do</button>`;
   out.innerHTML = `<div class="card">
    <div class="tag">VERDICT FOR ${short(r.input)}</div>
    <div class="stamp ${STYLE[r.verdict]}${r.verdict.length > 8 ? ' long' : ''}">${r.verdict}</div>
