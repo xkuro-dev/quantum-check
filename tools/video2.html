@@ -60,6 +60,7 @@ function stateInput(t) {
   const k = seg(t, 3.11, 3.29); $('#go').style.transform = `scale(${k > 0 && k < 1 ? 1 - Math.sin(k * Math.PI) * .06 : 1})`;
 }
 function stateBoard(t) {
+  $('#a').value = ADDR; $('#go').textContent = 'Check';
   if (!$('#out .card:not(.scan)')) W.__render(RES);
   const rows = [...D.querySelectorAll('#board > button')];
   rows.forEach((b, i) => { const k = OUT(seg(t, 9.03 + i * .067, 9.03 + i * .067 + .3)); b.style.opacity = k; b.style.transform = `translateY(${(1 - k) * 16}px)`;
